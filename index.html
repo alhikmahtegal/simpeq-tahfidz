@@ -1608,7 +1608,18 @@
               Object.assign({}, s, { _HAS_ASSESSMENT: false });
           }) : (rows || []).map(function (r) { return Object.assign({}, r, { _HAS_ASSESSMENT: true }); });
 
-          const filtered = roster.filter(function (r) {
+          // Untuk ADMIN/MUSYRIF, tampilkan santri aktif yang tahun masuknya
+          // sesuai dengan tahun filter penilaian bulanan.
+          const rosterByEntryYear = canInput ? roster.filter(function (r) {
+            const rawDate = r.TANGGAL_MASUK;
+            if (!rawDate) return false;
+            const match = String(rawDate).match(/^(\\d{4})/);
+            if (match) return Number(match[1]) === Number(yearVal);
+            const parsed = new Date(rawDate);
+            return !isNaN(parsed.getTime()) && parsed.getFullYear() === Number(yearVal);
+          }) : roster;
+
+          const filtered = rosterByEntryYear.filter(function (r) {
             return !q || String(r.NAMA_LENGKAP || '').toLowerCase().includes(q) ||
               String(r.NIS || '').toLowerCase().includes(q);
           });
@@ -2064,10 +2075,26 @@
 
           function openSantriModal(s) {
             const edit = Boolean(s);
+            const todayLocal = new Date();
+            const todayValue = todayLocal.getFullYear() + '-' +
+              String(todayLocal.getMonth() + 1).padStart(2, '0') + '-' +
+              String(todayLocal.getDate()).padStart(2, '0');
+            const rawEntryDate = s && s.TANGGAL_MASUK ? s.TANGGAL_MASUK : '';
+            const entryDateValue = rawEntryDate
+              ? (String(rawEntryDate).match(/^\\d{4}-\\d{2}-\\d{2}/)
+                  ? String(rawEntryDate).slice(0, 10)
+                  : (function () {
+                      const d = new Date(rawEntryDate);
+                      return isNaN(d.getTime()) ? '' :
+                        d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') +
+                        '-' + String(d.getDate()).padStart(2, '0');
+                    })())
+              : (edit ? '' : todayValue);
             openModal(edit ? 'Edit Data Santri' : 'Tambah Santri Baru',
               '<form id="sForm"><div class="form-grid">' +
               '<div class="field"><label>NIS *</label><input id="fsNis" required ' + (edit ? 'readonly style="background:var(--surface-alt)"' : '') + ' value="' + escAttr(s ? s.NIS : '') + '"></div>' +
               '<div class="field"><label>Nama Lengkap *</label><input id="fsNama" required value="' + escAttr(s ? s.NAMA_LENGKAP : '') + '"></div>' +
+              '<div class="field"><label>Tanggal Masuk / Pendaftaran *</label><input type="date" id="fsTanggalMasuk" required value="' + escAttr(entryDateValue) + '"></div>' +
               '<div class="field"><label>Program</label><select id="fsProg"><option value="">— Pilih —</option>' + (BOOT.programs || []).map(function (p) { return '<option value="' + escAttr(p.ID_PROGRAM) + '" ' + (s && s.ID_PROGRAM === p.ID_PROGRAM ? 'selected' : '') + '>' + esc(p.NAMA_PROGRAM) + '</option>'; }).join('') + '</select></div>' +
               '<div class="field"><label>Musyrif</label><select id="fsGuru"><option value="">— Pilih —</option>' + (BOOT.teachers || []).map(function (g) { return '<option value="' + escAttr(g.ID_GURU) + '" ' + (s && s.ID_GURU === g.ID_GURU ? 'selected' : '') + '>' + esc(g.NAMA_GURU) + '</option>'; }).join('') + '</select></div>' +
               '<div class="field"><label>No. HP Orang Tua</label><input id="fsHp" value="' + escAttr(s ? (s.NO_HP_ORANG_TUA || '') : '') + '"></div>' +
@@ -2083,6 +2110,7 @@
                   await api('saveSantri', Object.assign({}, s || {}, {
                     NIS: document.getElementById('fsNis').value.trim(),
                     NAMA_LENGKAP: document.getElementById('fsNama').value.trim(),
+                    TANGGAL_MASUK: document.getElementById('fsTanggalMasuk').value,
                     ID_PROGRAM: document.getElementById('fsProg').value,
                     ID_GURU: document.getElementById('fsGuru').value,
                     NO_HP_ORANG_TUA: document.getElementById('fsHp').value,
