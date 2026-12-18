@@ -1610,16 +1610,30 @@
 
           // Untuk ADMIN/MUSYRIF, tampilkan santri aktif yang tahun masuknya
           // sesuai dengan tahun filter penilaian bulanan.
-          const rosterByEntryYear = canInput ? roster.filter(function (r) {
+          const rosterByEntryPeriod = canInput ? roster.filter(function (r) {
             const rawDate = r.TANGGAL_MASUK;
             if (!rawDate) return false;
-            const match = String(rawDate).match(/^(\\d{4})/);
-            if (match) return Number(match[1]) === Number(yearVal);
-            const parsed = new Date(rawDate);
-            return !isNaN(parsed.getTime()) && parsed.getFullYear() === Number(yearVal);
+
+            // Tanggal masuk berlaku mulai periode bulan yang sama.
+            let entryYear = 0;
+            let entryMonth = 0;
+            const isoMatch = String(rawDate).match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+            if (isoMatch) {
+              entryYear = Number(isoMatch[1]);
+              entryMonth = Number(isoMatch[2]);
+            } else {
+              const parsed = new Date(rawDate);
+              if (isNaN(parsed.getTime())) return false;
+              entryYear = parsed.getFullYear();
+              entryMonth = parsed.getMonth() + 1;
+            }
+
+            const selectedPeriod = Number(yearVal) * 12 + Number(monthVal);
+            const entryPeriod = entryYear * 12 + entryMonth;
+            return selectedPeriod >= entryPeriod;
           }) : roster;
 
-          const filtered = rosterByEntryYear.filter(function (r) {
+          const filtered = rosterByEntryPeriod.filter(function (r) {
             return !q || String(r.NAMA_LENGKAP || '').toLowerCase().includes(q) ||
               String(r.NIS || '').toLowerCase().includes(q);
           });
