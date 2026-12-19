@@ -1,0 +1,33 @@
+{
+  "id": "./",
+  "name": "SIMPEQ-TAHFIDZ Al-Hikmah Tegal",
+  "short_name": "SIMPEQ",
+  "description": "Sistem Informasi & Monitoring Tahfidz Pondok Pesantren Al-Hikmah Tegal.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "lang": "id",
+  "background_color": "#065f46",
+  "theme_color": "#065f46",
+  "icons": [
+    {
+      "src": "./pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
