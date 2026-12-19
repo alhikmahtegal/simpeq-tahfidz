@@ -1,0 +1,6 @@
+{
+  "name": "SIMPEQ-TAHFIDZ | Al-Hikmah Tegal",
+  "description": "Sistem Informasi & Monitoring Tahfidz Pondok Pesantren Al-Hikmah Tegal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
