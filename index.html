@@ -1774,7 +1774,7 @@
               return '<div class="cap-card" data-cidx="' + idx + '"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><div style="display:flex;gap:8px;align-items:center"><span class="small">#' + (idx + 1) + '</span><select class="filter-select" data-cf="JENIS_SETORAN" style="min-height:32px;padding:4px 8px"><option value="ZIYADAH" ' + (c.JENIS_SETORAN === 'ZIYADAH' ? 'selected' : '') + '>ZIYADAH</option><option value="MUROJAAH" ' + (c.JENIS_SETORAN === 'MUROJAAH' ? 'selected' : '') + '>MUROJAAH</option><option value="TASMI" ' + (isTasmi ? 'selected' : '') + '>TASMI\'</option></select></div>' +
                 (capRows.length > 1 ? '<button type="button" class="icon-btn del" data-crm="' + idx + '">Hapus</button>' : '') + '</div>' +
                 (isTasmi
-                  ? '<div class="form-grid"><div class="field"><label>Juz Dari</label><input type="number" min="1" max="30" data-cf="JUZ_DARI" value="' + escAttr(c.JUZ_DARI || 30) + '"></div><div class="field"><label>Juz Sampai</label><input type="number" min="1" max="30" data-cf="JUZ_SAMPAI" value="' + escAttr(c.JUZ_SAMPAI || 30) + '"></div></div>'
+                  ? '<div class="form-grid"><div class="field"><label>Juz Dari</label><input type="number" min="1" max="30" required data-cf="JUZ_DARI" value="' + escAttr(c.JUZ_DARI || 1) + '"></div><div class="field"><label>Juz Sampai</label><input type="number" min="1" max="30" required data-cf="JUZ_SAMPAI" value="' + escAttr(c.JUZ_SAMPAI || c.JUZ_DARI || 1) + '"></div></div><p class="small" style="margin:6px 0 0;color:#64748b">TASMI boleh mulai dari 1 juz. Untuk TASMI 1 juz, isi Juz Dari dan Juz Sampai dengan nomor yang sama.</p>'
                   : '<div class="form-grid"><div class="field"><label>Surah</label><select data-cf="NAMA_SURAT">' + QURAN_SURAHS.map(function (s) { return '<option value="' + escAttr(s.name) + '" ' + (sur && sur.no === s.no ? 'selected' : '') + '>' + s.no + '. ' + esc(s.name) + ' (' + s.totalAyat + ')</option>'; }).join('') + '</select></div><div class="field"><label>Juz</label><input type="number" min="1" max="30" data-cf="JUZ" value="' + escAttr(c.JUZ || (sur ? sur.juz : 30)) + '"></div><div class="field"><label>Ayat Dari</label><input type="number" min="1" max="' + (sur ? sur.totalAyat : 286) + '" data-cf="AYAT_DARI" value="' + escAttr(c.AYAT_DARI || 1) + '"></div><div class="field"><label>Ayat Sampai</label><input type="number" min="1" max="' + (sur ? sur.totalAyat : 286) + '" data-cf="AYAT_SAMPAI" value="' + escAttr(c.AYAT_SAMPAI || 1) + '"></div></div>') +
                 (notesMaster.length ? '<div class="note-pill-list">' + notesMaster.map(function (n) {
                   const chk = Array.isArray(c.CATATAN_PILIHAN) && c.CATATAN_PILIHAN.includes(n.TEKS);
@@ -1843,6 +1843,22 @@
                 const year = Number(document.getElementById('fAssYear').value);
                 const month = Number(document.getElementById('fAssMonth').value);
                 const hdr = document.getElementById('fAssHadir').value;
+                if (hdr !== 'TIDAK_HADIR') {
+                  for (let i = 0; i < capRows.length; i++) {
+                    const c = capRows[i];
+                    if (String(c.JENIS_SETORAN).toUpperCase() !== 'TASMI') continue;
+                    const dari = Number(c.JUZ_DARI);
+                    const sampai = Number(c.JUZ_SAMPAI);
+                    if (!Number.isInteger(dari) || !Number.isInteger(sampai) || dari < 1 || sampai < 1 || dari > 30 || sampai > 30) {
+                      toast('TASMI ke-' + (i + 1) + ': isi Juz Dari dan Juz Sampai antara 1–30.', 'error');
+                      return;
+                    }
+                    if (dari > sampai) {
+                      toast('TASMI ke-' + (i + 1) + ': Juz Dari tidak boleh lebih besar dari Juz Sampai.', 'error');
+                      return;
+                    }
+                  }
+                }
                 await api('saveMonthlyAssessment', {
                   ID_PENILAIAN_BULANAN: p ? p.ID_PENILAIAN_BULANAN : '',
                   NIS: nis, TAHUN: year, BULAN: month, STATUS_KEHADIRAN: hdr,
